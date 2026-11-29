@@ -1,36 +1,15 @@
 package main
 
 import (
-	"fmt"
-	"io"
 	"net/http"
+
+	handlers "github.com/lidia-zhukova-vn/go-musthave-shortener-tpl.git/internal/handler"
 )
-
-var urls map[string]string
-
-func addNewShortUrl(w http.ResponseWriter, r *http.Request) {
-	defer r.Body.Close()
-	body, err := io.ReadAll(r.Body)
-	if err != nil {
-		fmt.Println("проблема с телом post")
-	}
-	fullUrl := string(body)
-	shortUrl := fullUrl
-	urls[shortUrl] = fullUrl
-	w.Write([]byte(shortUrl))
-}
-
-func getFullUrl(w http.ResponseWriter, r *http.Request) {
-	shortUrl := r.PathValue("id")
-	fullUrl := urls[shortUrl]
-	w.Write([]byte(fullUrl))
-
-}
 
 func main() {
 	mux := http.NewServeMux()
-	mux.HandleFunc("POST /", addNewShortUrl)
-	mux.HandleFunc("GET /{id}", getFullUrl)
+	mux.HandleFunc("POST /", handlers.AddNewShortUrl)
+	mux.HandleFunc("GET /{id}", handlers.GetFullUrl)
 
 	err := http.ListenAndServe(`:8080`, mux)
 	if err != nil {
