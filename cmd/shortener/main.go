@@ -8,8 +8,8 @@ import (
 
 func main() {
 	mux := http.NewServeMux()
-	mux.HandleFunc("POST /", handlers.AddNewShortUrl)
-	mux.HandleFunc("GET /{id}", handlers.GetFullUrl)
+	mux.HandleFunc("POST /", handlers.AddNewShortURL)
+	mux.HandleFunc("GET /{id}", handlers.GetFullURL)
 
 	err := http.ListenAndServe(`:8080`, mux)
 	if err != nil {

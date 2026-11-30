@@ -10,54 +10,54 @@ import (
 
 const port = `:8080`
 
-var urls = make(map[string]string)
+var URLs = make(map[string]string)
 
 const (
 	charset = "abcdefghijklmnopqrstuvwxyz" +
 		"ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
 	lenCharset     = len(charset)
-	shortUrlLength = 8
+	shortURLLength = 8
 )
 
-func AddNewShortUrl(w http.ResponseWriter, r *http.Request) {
+func AddNewShortURL(w http.ResponseWriter, r *http.Request) {
 	defer r.Body.Close()
 	body, err := io.ReadAll(r.Body)
 	if err != nil {
 		fmt.Println("проблема с телом post")
 		w.WriteHeader(http.StatusBadRequest)
 	}
-	fullUrl := string(body)
-	println(fullUrl)
-	id, shortUrl := generateNewShortUrl()
-	for _, ok := urls[id]; ok; {
-		id, shortUrl = generateNewShortUrl()
+	fullURL := string(body)
+	println(fullURL)
+	id, shortURL := generateNewShortURL()
+	for _, ok := URLs[id]; ok; {
+		id, shortURL = generateNewShortURL()
 	}
-	urls[id] = fullUrl
+	URLs[id] = fullURL
 	w.WriteHeader(http.StatusCreated)
-	w.Write([]byte(shortUrl))
+	w.Write([]byte(shortURL))
 }
 
-func GetFullUrl(w http.ResponseWriter, r *http.Request) {
-	shortUrl := r.PathValue("id")
-	fmt.Println(shortUrl)
-	fmt.Println(urls)
-	fullUrl, ok := urls[shortUrl]
+func GetFullURL(w http.ResponseWriter, r *http.Request) {
+	shortURL := r.PathValue("id")
+	fmt.Println(shortURL)
+	fmt.Println(URLs)
+	fullURL, ok := URLs[shortURL]
 	if !ok {
 		http.NotFound(w, r)
 		return
 	}
-	fmt.Println(fullUrl)
-	http.Redirect(w, r, fullUrl, http.StatusTemporaryRedirect)
+	fmt.Println(fullURL)
+	http.Redirect(w, r, fullURL, http.StatusTemporaryRedirect)
 }
 
-func generateNewShortUrl() (string, string) {
+func generateNewShortURL() (string, string) {
 	id := generateString()
-	shortUrl := "http://localhost" + port + "/" + id
-	return id, shortUrl
+	shortURL := "http://localhost" + port + "/" + id
+	return id, shortURL
 }
 
 func generateString() string {
-	b := make([]byte, shortUrlLength)
+	b := make([]byte, shortURLLength)
 	for i := range b {
 		b[i] = charset[rand.Intn(lenCharset)]
 		// b[i] = charset[seededRand.Intn(len(charset))]
