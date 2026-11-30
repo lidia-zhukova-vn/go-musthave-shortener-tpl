@@ -11,8 +11,6 @@ import (
 const port = `:8080`
 
 var urls = make(map[string]string)
-var seededRand *rand.Rand = rand.New(
-	rand.NewSource(21))
 
 const (
 	charset = "abcdefghijklmnopqrstuvwxyz" +
@@ -26,6 +24,7 @@ func AddNewShortUrl(w http.ResponseWriter, r *http.Request) {
 	body, err := io.ReadAll(r.Body)
 	if err != nil {
 		fmt.Println("проблема с телом post")
+		w.WriteHeader(http.StatusBadRequest)
 	}
 	fullUrl := string(body)
 	println(fullUrl)
@@ -33,7 +32,7 @@ func AddNewShortUrl(w http.ResponseWriter, r *http.Request) {
 	for _, ok := urls[id]; ok; {
 		id, shortUrl = generateNewShortUrl()
 	}
-	urls[shortUrl] = fullUrl
+	urls[id] = fullUrl
 	w.WriteHeader(http.StatusCreated)
 	w.Write([]byte(shortUrl))
 }
@@ -41,6 +40,7 @@ func AddNewShortUrl(w http.ResponseWriter, r *http.Request) {
 func GetFullUrl(w http.ResponseWriter, r *http.Request) {
 	shortUrl := r.PathValue("id")
 	fmt.Println(shortUrl)
+	fmt.Println(urls)
 	fullUrl, ok := urls[shortUrl]
 	if !ok {
 		http.NotFound(w, r)
