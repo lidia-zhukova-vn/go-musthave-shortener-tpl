@@ -3,7 +3,6 @@ package handlers
 import (
 	"crypto/sha256"
 	"encoding/base64"
-	"fmt"
 	"io"
 	"net/http"
 )
@@ -42,14 +41,11 @@ func AddNewShortURL(w http.ResponseWriter, r *http.Request) {
 
 func GetFullURL(w http.ResponseWriter, r *http.Request) {
 	shortURL := r.PathValue("id")
-	fmt.Println(shortURL)
-	fmt.Println(URLs)
 	fullURL, ok := URLs[shortURL]
 	if !ok {
 		http.NotFound(w, r)
 		return
 	}
-	fmt.Println(fullURL)
 	http.Redirect(w, r, fullURL, http.StatusTemporaryRedirect)
 }
 

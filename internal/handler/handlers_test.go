@@ -17,6 +17,11 @@ var testURLS = []string{
 	"https://github.com/",
 }
 
+var testHashes = []string{
+	generateHash(testURLS[0]),
+	generateHash(testURLS[1]),
+}
+
 func TestAddNewShortURL(t *testing.T) {
 	type expected struct {
 		code        int
@@ -34,7 +39,7 @@ func TestAddNewShortURL(t *testing.T) {
 			expected: expected{
 				code:        201,
 				contentType: "text/plain",
-				expectedURL: "http://localhost" + port + "/" + generateHash(testURLS[0]),
+				expectedURL: "http://localhost" + port + "/" + testHashes[0],
 			},
 		},
 		{
@@ -43,7 +48,7 @@ func TestAddNewShortURL(t *testing.T) {
 			expected: expected{
 				code:        201,
 				contentType: "text/plain",
-				expectedURL: "http://localhost" + port + "/" + generateHash(testURLS[0]),
+				expectedURL: "http://localhost" + port + "/" + testHashes[0],
 			},
 		},
 	}
@@ -69,8 +74,7 @@ func TestAddNewShortURL(t *testing.T) {
 }
 
 func TestGetFullURL(t *testing.T) {
-	id := generateHash(testURLS[0])
-	URLs = map[string]string{id: testURLS[0]}
+	URLs = map[string]string{testHashes[0]: testURLS[0]}
 	type expected struct {
 		code        int
 		expectedURL string
@@ -78,6 +82,7 @@ func TestGetFullURL(t *testing.T) {
 	tests := []struct {
 		name          string
 		expected      expected
+		hash          string
 		requestString string
 	}{
 		{
@@ -86,7 +91,8 @@ func TestGetFullURL(t *testing.T) {
 				code:        307,
 				expectedURL: testURLS[0],
 			},
-			requestString: "/" + generateHash(testURLS[0]),
+			hash:          testHashes[0],
+			requestString: "/" + testHashes[0],
 		},
 		{
 			name: "test 404",
@@ -94,12 +100,14 @@ func TestGetFullURL(t *testing.T) {
 				code:        404,
 				expectedURL: "",
 			},
-			requestString: "/" + generateHash(testURLS[1]),
+			hash:          testHashes[1],
+			requestString: "/" + testHashes[1],
 		},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			request := httptest.NewRequest(http.MethodGet, test.requestString, nil)
+			request.SetPathValue("id", test.hash)
 			w := httptest.NewRecorder()
 			GetFullURL(w, request)
 			res := w.Result()
