@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/go-chi/chi/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -75,6 +76,10 @@ func TestAddNewShortURL(t *testing.T) {
 
 func TestGetFullURL(t *testing.T) {
 	URLs = map[string]string{testHashes[0]: testURLS[0]}
+
+	r := chi.NewRouter()
+	r.Get("/{id}", GetFullURL)
+
 	type expected struct {
 		code        int
 		expectedURL string
@@ -82,7 +87,6 @@ func TestGetFullURL(t *testing.T) {
 	tests := []struct {
 		name          string
 		expected      expected
-		hash          string
 		requestString string
 	}{
 		{
@@ -91,7 +95,6 @@ func TestGetFullURL(t *testing.T) {
 				code:        307,
 				expectedURL: testURLS[0],
 			},
-			hash:          testHashes[0],
 			requestString: "/" + testHashes[0],
 		},
 		{
@@ -100,17 +103,16 @@ func TestGetFullURL(t *testing.T) {
 				code:        404,
 				expectedURL: "",
 			},
-			hash:          testHashes[1],
 			requestString: "/" + testHashes[1],
 		},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			request := httptest.NewRequest(http.MethodGet, test.requestString, nil)
-			request.SetPathValue("id", test.hash)
 			w := httptest.NewRecorder()
-			GetFullURL(w, request)
+			r.ServeHTTP(w, request)
 			res := w.Result()
+			defer res.Body.Close()
 			assert.Equal(t, test.expected.code, res.StatusCode)
 			require.Equal(t, test.expected.expectedURL, w.Header().Get("Location"))
 		})
