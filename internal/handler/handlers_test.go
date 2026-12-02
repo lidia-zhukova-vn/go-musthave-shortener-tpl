@@ -17,8 +17,6 @@ var testURLS = []string{
 }
 
 func TestAddNewShortURL(t *testing.T) {
-	id := generateHash(testURLS[0])
-	URLs = map[string]string{id: testURLS[0]}
 	type expected struct {
 		code        int
 		contentType string
@@ -60,6 +58,8 @@ func TestAddNewShortURL(t *testing.T) {
 }
 
 func TestGetFullURL(t *testing.T) {
+	id := generateHash(testURLS[0])
+	URLs = map[string]string{id: testURLS[0]}
 	type expected struct {
 		code        int
 		contentType string
