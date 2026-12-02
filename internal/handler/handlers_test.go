@@ -14,6 +14,7 @@ import (
 
 var testURLS = []string{
 	"https://practicum.yandex.ru/",
+	"https://github.com/",
 }
 
 func TestAddNewShortURL(t *testing.T) {
@@ -28,7 +29,16 @@ func TestAddNewShortURL(t *testing.T) {
 		expected expected
 	}{
 		{
-			name: "test 201",
+			name: "test 201.1",
+			URL:  testURLS[0],
+			expected: expected{
+				code:        201,
+				contentType: "text/plain",
+				expectedURL: "http://localhost" + port + "/" + generateHash(testURLS[0]),
+			},
+		},
+		{
+			name: "test 201.2",
 			URL:  testURLS[0],
 			expected: expected{
 				code:        201,
@@ -49,6 +59,7 @@ func TestAddNewShortURL(t *testing.T) {
 			assert.Equal(t, test.expected.contentType, res.Header.Get("Content-Type"))
 			// получаем и проверяем тело запроса
 			resBody, err := io.ReadAll(res.Body)
+			require.NoError(t, err)
 			// defer res.Body.Close()
 			err = res.Body.Close()
 			require.NoError(t, err)
@@ -62,7 +73,6 @@ func TestGetFullURL(t *testing.T) {
 	URLs = map[string]string{id: testURLS[0]}
 	type expected struct {
 		code        int
-		contentType string
 		expectedURL string
 	}
 	tests := []struct {
@@ -74,10 +84,17 @@ func TestGetFullURL(t *testing.T) {
 			name: "test 307",
 			expected: expected{
 				code:        307,
-				contentType: "text/plain",
 				expectedURL: testURLS[0],
 			},
 			requestString: "/" + generateHash(testURLS[0]),
+		},
+		{
+			name: "test 404",
+			expected: expected{
+				code:        404,
+				expectedURL: testURLS[1],
+			},
+			requestString: "/" + generateHash(testURLS[1]),
 		},
 	}
 	for _, test := range tests {
@@ -86,11 +103,8 @@ func TestGetFullURL(t *testing.T) {
 			w := httptest.NewRecorder()
 			GetFullURL(w, request)
 			res := w.Result()
-			// проверяем код ответа
 			assert.Equal(t, test.expected.code, res.StatusCode)
 			require.Equal(t, test.expected.expectedURL, w.Header().Get("Location"))
-			//assert.Equal(t, test.expected.contentType, res.Header.Get("Content-Type"))
-
 		})
 	}
 }
