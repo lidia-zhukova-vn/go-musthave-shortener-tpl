@@ -92,7 +92,7 @@ func TestGetFullURL(t *testing.T) {
 			name: "test 404",
 			expected: expected{
 				code:        404,
-				expectedURL: testURLS[1],
+				expectedURL: "",
 			},
 			requestString: "/" + generateHash(testURLS[1]),
 		},
