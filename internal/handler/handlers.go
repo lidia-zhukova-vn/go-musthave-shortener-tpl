@@ -5,6 +5,8 @@ import (
 	"encoding/base64"
 	"io"
 	"net/http"
+
+	"github.com/go-chi/chi/v5"
 )
 
 const port = `:8080`
@@ -12,9 +14,6 @@ const port = `:8080`
 var URLs = make(map[string]string)
 
 const (
-	charset = "abcdefghijklmnopqrstuvwxyz" +
-		"ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
-	lenCharset     = len(charset)
 	shortURLLength = 8
 )
 
@@ -26,7 +25,6 @@ func AddNewShortURL(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	fullURL := string(body)
-	println(fullURL)
 	id, shortURL := generateNewShortURL(fullURL)
 	if found, ok := URLs[id]; !ok {
 		URLs[id] = fullURL
@@ -40,7 +38,7 @@ func AddNewShortURL(w http.ResponseWriter, r *http.Request) {
 }
 
 func GetFullURL(w http.ResponseWriter, r *http.Request) {
-	shortURL := r.PathValue("id")
+	shortURL := chi.URLParam(r, "id")
 	fullURL, ok := URLs[shortURL]
 	if !ok {
 		http.NotFound(w, r)
@@ -58,9 +56,4 @@ func generateNewShortURL(fullURL string) (string, string) {
 func generateHash(fullURL string) string {
 	hash := sha256.Sum256([]byte(fullURL))
 	return base64.RawURLEncoding.EncodeToString(hash[:])[:shortURLLength]
-	/* b := make([]byte, shortURLLength)
-	for i := range b {
-		b[i] = charset[rand.Intn(lenCharset)]
-	}
-	return string(b) */
 }
