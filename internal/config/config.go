@@ -21,7 +21,7 @@ type NetAddress struct {
 var Cfg = &Config{}
 
 func (addr *NetAddress) String() string {
-	return fmt.Sprint("%s:%d", addr.Host, addr.Port)
+	return fmt.Sprintf("%s:%d", addr.Host, addr.Port)
 }
 
 func (addr *NetAddress) Set(flagValue string) error {
