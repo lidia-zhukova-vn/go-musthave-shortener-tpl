@@ -7,9 +7,8 @@ import (
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
+	config "github.com/lidia-zhukova-vn/go-musthave-shortener-tpl.git/internal/config"
 )
-
-const port = `:8080`
 
 var URLs = make(map[string]string)
 
@@ -49,7 +48,7 @@ func GetFullURL(w http.ResponseWriter, r *http.Request) {
 
 func generateNewShortURL(fullURL string) (string, string) {
 	id := generateHash(fullURL)
-	shortURL := "http://localhost" + port + "/" + id
+	shortURL := config.Cfg.BaseURL + "/" + id
 	return id, shortURL
 }
 

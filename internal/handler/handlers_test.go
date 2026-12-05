@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/go-chi/chi/v5"
+	config "github.com/lidia-zhukova-vn/go-musthave-shortener-tpl.git/internal/config"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -27,12 +28,13 @@ func TestAddNewShortURL(t *testing.T) {
 	type expected struct {
 		code        int
 		contentType string
-		expectedURL string
+		expectedId  string
 	}
 	tests := []struct {
 		name     string
 		URL      string
 		expected expected
+		cfg      config.Config
 	}{
 		{
 			name: "test 201.1",
@@ -40,7 +42,14 @@ func TestAddNewShortURL(t *testing.T) {
 			expected: expected{
 				code:        201,
 				contentType: "text/plain",
-				expectedURL: "http://localhost" + port + "/" + testHashes[0],
+				expectedId:  testHashes[0],
+			},
+			cfg: config.Config{
+				Addr: config.NetAddress{
+					Host: "http://localhost",
+					Port: 8080,
+				},
+				BaseURL: "http://localhost:8080",
 			},
 		},
 		{
@@ -49,12 +58,20 @@ func TestAddNewShortURL(t *testing.T) {
 			expected: expected{
 				code:        201,
 				contentType: "text/plain",
-				expectedURL: "http://localhost" + port + "/" + testHashes[0],
+				expectedId:  testHashes[0],
+			},
+			cfg: config.Config{
+				Addr: config.NetAddress{
+					Host: "http://localhost",
+					Port: 8080,
+				},
+				BaseURL: "http://localhost:8080",
 			},
 		},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
+			config.Cfg = &test.cfg
 			request := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(test.URL))
 			w := httptest.NewRecorder()
 			AddNewShortURL(w, request)
@@ -69,7 +86,7 @@ func TestAddNewShortURL(t *testing.T) {
 			// defer res.Body.Close()
 			err = res.Body.Close()
 			require.NoError(t, err)
-			assert.Equal(t, test.expected.expectedURL, string(resBody))
+			assert.Equal(t, test.cfg.BaseURL+"/"+test.expected.expectedId, string(resBody))
 		})
 	}
 }
@@ -88,6 +105,7 @@ func TestGetFullURL(t *testing.T) {
 		name          string
 		expected      expected
 		requestString string
+		cfg           config.Config
 	}{
 		{
 			name: "test 307",
@@ -96,6 +114,13 @@ func TestGetFullURL(t *testing.T) {
 				expectedURL: testURLS[0],
 			},
 			requestString: "/" + testHashes[0],
+			cfg: config.Config{
+				Addr: config.NetAddress{
+					Host: "http://localhost",
+					Port: 8080,
+				},
+				BaseURL: "http://localhost:8080",
+			},
 		},
 		{
 			name: "test 404",
@@ -104,10 +129,18 @@ func TestGetFullURL(t *testing.T) {
 				expectedURL: "",
 			},
 			requestString: "/" + testHashes[1],
+			cfg: config.Config{
+				Addr: config.NetAddress{
+					Host: "http://localhost",
+					Port: 8080,
+				},
+				BaseURL: "http://localhost:8080",
+			},
 		},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
+			config.Cfg = &test.cfg
 			request := httptest.NewRequest(http.MethodGet, test.requestString, nil)
 			w := httptest.NewRecorder()
 			r.ServeHTTP(w, request)
