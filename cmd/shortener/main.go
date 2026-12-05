@@ -16,7 +16,6 @@ func main() {
 	r.Post("/", handlers.AddNewShortURL)
 	r.Get("/{id}", handlers.GetFullURL)
 
-	// Адрес — без схемы; порт — через strconv, не string()
 	fullAddr := ":" + strconv.Itoa(config.Cfg.Addr.Port)
 	if config.Cfg.Addr.Host != "" {
 		fullAddr = config.Cfg.Addr.Host + ":" + strconv.Itoa(config.Cfg.Addr.Port)

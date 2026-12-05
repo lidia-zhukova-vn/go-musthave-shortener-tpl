@@ -46,7 +46,7 @@ func TestAddNewShortURL(t *testing.T) {
 			},
 			cfg: config.Config{
 				Addr: config.NetAddress{
-					Host: "http://localhost",
+					Host: "localhost",
 					Port: 8080,
 				},
 				BaseURL: "http://localhost:8080",
@@ -62,7 +62,7 @@ func TestAddNewShortURL(t *testing.T) {
 			},
 			cfg: config.Config{
 				Addr: config.NetAddress{
-					Host: "http://localhost",
+					Host: "localhost",
 					Port: 8080,
 				},
 				BaseURL: "http://localhost:8080",
@@ -116,7 +116,7 @@ func TestGetFullURL(t *testing.T) {
 			requestString: "/" + testHashes[0],
 			cfg: config.Config{
 				Addr: config.NetAddress{
-					Host: "http://localhost",
+					Host: "localhost",
 					Port: 8080,
 				},
 				BaseURL: "http://localhost:8080",
@@ -131,7 +131,7 @@ func TestGetFullURL(t *testing.T) {
 			requestString: "/" + testHashes[1],
 			cfg: config.Config{
 				Addr: config.NetAddress{
-					Host: "http://localhost",
+					Host: "localhost",
 					Port: 8080,
 				},
 				BaseURL: "http://localhost:8080",
