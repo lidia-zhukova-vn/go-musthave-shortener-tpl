@@ -18,7 +18,13 @@ type NetAddress struct {
 	Port int
 }
 
-var Cfg = &Config{}
+var Cfg = &Config{
+	Addr: NetAddress{
+		Host: "localhost",
+		Port: 8080,
+	},
+	BaseURL: "http://localhost:8080",
+}
 
 func (addr *NetAddress) String() string {
 	return fmt.Sprintf("%s:%d", addr.Host, addr.Port)
