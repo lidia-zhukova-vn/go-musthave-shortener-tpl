@@ -33,7 +33,7 @@ func (addr *NetAddress) String() string {
 func (addr *NetAddress) Set(flagValue string) error {
 	splitted := strings.Split(flagValue, ":")
 	if len(splitted) != 2 {
-		return errors.New("Need address in a form host:port")
+		return errors.New("need address in a form host:port")
 	}
 	addr.Host = splitted[0]
 	port, err := strconv.Atoi(splitted[1])

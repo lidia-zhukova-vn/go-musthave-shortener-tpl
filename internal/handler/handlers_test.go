@@ -28,7 +28,7 @@ func TestAddNewShortURL(t *testing.T) {
 	type expected struct {
 		code        int
 		contentType string
-		expectedId  string
+		expectedID  string
 	}
 	tests := []struct {
 		name     string
@@ -42,7 +42,7 @@ func TestAddNewShortURL(t *testing.T) {
 			expected: expected{
 				code:        201,
 				contentType: "text/plain",
-				expectedId:  testHashes[0],
+				expectedID:  testHashes[0],
 			},
 			cfg: config.Config{
 				Addr: config.NetAddress{
@@ -58,7 +58,7 @@ func TestAddNewShortURL(t *testing.T) {
 			expected: expected{
 				code:        201,
 				contentType: "text/plain",
-				expectedId:  testHashes[0],
+				expectedID:  testHashes[0],
 			},
 			cfg: config.Config{
 				Addr: config.NetAddress{
@@ -86,7 +86,7 @@ func TestAddNewShortURL(t *testing.T) {
 			// defer res.Body.Close()
 			err = res.Body.Close()
 			require.NoError(t, err)
-			assert.Equal(t, test.cfg.BaseURL+"/"+test.expected.expectedId, string(resBody))
+			assert.Equal(t, test.cfg.BaseURL+"/"+test.expected.expectedID, string(resBody))
 		})
 	}
 }
