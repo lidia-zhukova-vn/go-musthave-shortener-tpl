@@ -1,4 +1,3 @@
-// sum_test.go
 package handlers
 
 import (
@@ -68,35 +67,49 @@ func TestAddNewShortURL(t *testing.T) {
 				BaseURL: "http://localhost:8080",
 			},
 		},
+		{
+			name: "test 400",
+			URL:  "",
+			expected: expected{
+				code:        400,
+				contentType: "",
+				expectedID:  "",
+			},
+			cfg: config.Config{
+				Addr: config.NetAddress{
+					Host: "localhost",
+					Port: 8080,
+				},
+				BaseURL: "http://localhost:8080",
+			},
+		},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			config.Cfg = &test.cfg
+			t.Parallel()
+			h := New(&test.cfg)
 			request := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(test.URL))
 			w := httptest.NewRecorder()
-			AddNewShortURL(w, request)
+			h.AddNewShortURL(w, request)
 
 			res := w.Result()
 			// проверяем код ответа
 			assert.Equal(t, test.expected.code, res.StatusCode)
 			assert.Equal(t, test.expected.contentType, res.Header.Get("Content-Type"))
+
 			// получаем и проверяем тело запроса
 			resBody, err := io.ReadAll(res.Body)
 			require.NoError(t, err)
-			// defer res.Body.Close()
 			err = res.Body.Close()
 			require.NoError(t, err)
-			assert.Equal(t, test.cfg.BaseURL+"/"+test.expected.expectedID, string(resBody))
+			if res.StatusCode == 201 {
+				assert.Equal(t, test.cfg.BaseURL+"/"+test.expected.expectedID, string(resBody))
+			}
 		})
 	}
 }
 
 func TestGetFullURL(t *testing.T) {
-	URLs = map[string]string{testHashes[0]: testURLS[0]}
-
-	r := chi.NewRouter()
-	r.Get("/{id}", GetFullURL)
-
 	type expected struct {
 		code        int
 		expectedURL string
@@ -140,10 +153,17 @@ func TestGetFullURL(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			config.Cfg = &test.cfg
+			t.Parallel()
+
+			h := New(&test.cfg)
+			h.URLs[testHashes[0]] = testURLS[0]
+
+			r := chi.NewRouter()
+			r.Get("/{id}", h.GetFullURL)
 			request := httptest.NewRequest(http.MethodGet, test.requestString, nil)
 			w := httptest.NewRecorder()
 			r.ServeHTTP(w, request)
+
 			res := w.Result()
 			defer res.Body.Close()
 			assert.Equal(t, test.expected.code, res.StatusCode)

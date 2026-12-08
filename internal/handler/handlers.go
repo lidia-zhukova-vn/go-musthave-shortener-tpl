@@ -4,19 +4,29 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"io"
+	"log"
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
 	config "github.com/lidia-zhukova-vn/go-musthave-shortener-tpl.git/internal/config"
 )
 
-var URLs = make(map[string]string)
+//var URLs = make(map[string]string)
 
 const (
 	shortURLLength = 8
 )
 
-func AddNewShortURL(w http.ResponseWriter, r *http.Request) {
+type Handler struct {
+	cfg  *config.Config
+	URLs map[string]string
+}
+
+func New(cfg *config.Config) *Handler {
+	return &Handler{cfg: cfg, URLs: make(map[string]string)}
+}
+
+func (h *Handler) AddNewShortURL(w http.ResponseWriter, r *http.Request) {
 	defer r.Body.Close()
 	body, err := io.ReadAll(r.Body)
 	if err != nil {
@@ -24,10 +34,15 @@ func AddNewShortURL(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	fullURL := string(body)
-	id, shortURL := generateNewShortURL(fullURL)
-	if found, ok := URLs[id]; !ok {
-		URLs[id] = fullURL
+	if fullURL == "" {
+		w.WriteHeader(http.StatusBadRequest)
+		return
+	}
+	id, shortURL := h.generateNewShortURL(fullURL)
+	if found, ok := h.URLs[id]; !ok {
+		h.URLs[id] = fullURL
 	} else if found != fullURL {
+		log.Printf("hash collision: id=%q existing=%q new=%q", id, found, fullURL)
 		w.WriteHeader(http.StatusInternalServerError)
 		return
 	}
@@ -36,9 +51,9 @@ func AddNewShortURL(w http.ResponseWriter, r *http.Request) {
 	w.Write([]byte(shortURL))
 }
 
-func GetFullURL(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) GetFullURL(w http.ResponseWriter, r *http.Request) {
 	shortURL := chi.URLParam(r, "id")
-	fullURL, ok := URLs[shortURL]
+	fullURL, ok := h.URLs[shortURL]
 	if !ok {
 		http.NotFound(w, r)
 		return
@@ -46,9 +61,9 @@ func GetFullURL(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, fullURL, http.StatusTemporaryRedirect)
 }
 
-func generateNewShortURL(fullURL string) (string, string) {
+func (h *Handler) generateNewShortURL(fullURL string) (string, string) {
 	id := generateHash(fullURL)
-	shortURL := config.Cfg.BaseURL + "/" + id
+	shortURL := h.cfg.BaseURL + "/" + id
 	return id, shortURL
 }
 

@@ -44,7 +44,6 @@ func (addr *NetAddress) Set(flagValue string) error {
 	return nil
 }
 
-// func New() *Config {
 func New() {
 	_ = flag.Value(&Cfg.Addr)
 	// проверка реализации
@@ -52,7 +51,4 @@ func New() {
 	flag.StringVar(&Cfg.BaseURL, "b", "http://localhost:8080", "Base URL of short link")
 	flag.Parse()
 	Cfg.BaseURL = strings.TrimRight(Cfg.BaseURL, "/")
-	//fmt.Println(addr.Host)
-	//fmt.Println(addr.Port)
-	//return Cfg
 }
