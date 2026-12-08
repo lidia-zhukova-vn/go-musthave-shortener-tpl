@@ -11,8 +11,6 @@ import (
 	config "github.com/lidia-zhukova-vn/go-musthave-shortener-tpl.git/internal/config"
 )
 
-//var URLs = make(map[string]string)
-
 const (
 	shortURLLength = 8
 )

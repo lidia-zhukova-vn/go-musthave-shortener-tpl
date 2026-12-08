@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/go-chi/chi/v5"
-	config "github.com/lidia-zhukova-vn/go-musthave-shortener-tpl.git/internal/config"
+	"github.com/lidia-zhukova-vn/go-musthave-shortener-tpl.git/internal/config"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -34,6 +34,7 @@ func TestAddNewShortURL(t *testing.T) {
 		URL      string
 		expected expected
 		cfg      config.Config
+		URLs     map[string]string
 	}{
 		{
 			name: "test 201.1",
@@ -50,6 +51,7 @@ func TestAddNewShortURL(t *testing.T) {
 				},
 				BaseURL: "http://localhost:8080",
 			},
+			URLs: make(map[string]string),
 		},
 		{
 			name: "test 201.2",
@@ -62,9 +64,12 @@ func TestAddNewShortURL(t *testing.T) {
 			cfg: config.Config{
 				Addr: config.NetAddress{
 					Host: "localhost",
-					Port: 8080,
+					Port: 8888,
 				},
-				BaseURL: "http://localhost:8080",
+				BaseURL: "http://localhost:8888",
+			},
+			URLs: map[string]string{
+				testHashes[0]: testURLS[0],
 			},
 		},
 		{
@@ -88,6 +93,7 @@ func TestAddNewShortURL(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
 			h := New(&test.cfg)
+			h.URLs = test.URLs
 			request := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(test.URL))
 			w := httptest.NewRecorder()
 			h.AddNewShortURL(w, request)
@@ -119,6 +125,7 @@ func TestGetFullURL(t *testing.T) {
 		expected      expected
 		requestString string
 		cfg           config.Config
+		URLs          map[string]string
 	}{
 		{
 			name: "test 307",
@@ -133,6 +140,9 @@ func TestGetFullURL(t *testing.T) {
 					Port: 8080,
 				},
 				BaseURL: "http://localhost:8080",
+			},
+			URLs: map[string]string{
+				testHashes[0]: testURLS[0],
 			},
 		},
 		{
@@ -149,15 +159,16 @@ func TestGetFullURL(t *testing.T) {
 				},
 				BaseURL: "http://localhost:8080",
 			},
+			URLs: map[string]string{
+				testHashes[0]: testURLS[0],
+			},
 		},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
-
 			h := New(&test.cfg)
-			h.URLs[testHashes[0]] = testURLS[0]
-
+			h.URLs = test.URLs
 			r := chi.NewRouter()
 			r.Get("/{id}", h.GetFullURL)
 			request := httptest.NewRequest(http.MethodGet, test.requestString, nil)
