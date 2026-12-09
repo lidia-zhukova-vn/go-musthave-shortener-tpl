@@ -9,6 +9,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/lidia-zhukova-vn/go-musthave-shortener-tpl.git/internal/config"
+	"github.com/lidia-zhukova-vn/go-musthave-shortener-tpl.git/internal/repository"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -98,8 +99,11 @@ func TestAddNewShortURL(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
-			h := New(&test.cfg)
-			h.URLs = test.URLs
+			storage := repository.NewInMemoryURLRepository()
+			for id, u := range test.URLs {
+				require.NoError(t, storage.Save(id, u))
+			}
+			h := New(&test.cfg, storage)
 			request := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(test.URL))
 			w := httptest.NewRecorder()
 			h.AddNewShortURL(w, request)
@@ -172,9 +176,13 @@ func TestGetFullURL(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
+
 			t.Parallel()
-			h := New(&test.cfg)
-			h.URLs = test.URLs
+			storage := repository.NewInMemoryURLRepository()
+			for id, u := range test.URLs {
+				require.NoError(t, storage.Save(id, u))
+			}
+			h := New(&test.cfg, storage)
 			r := chi.NewRouter()
 			r.Get("/{id}", h.GetFullURL)
 			request := httptest.NewRequest(http.MethodGet, test.requestString, nil)

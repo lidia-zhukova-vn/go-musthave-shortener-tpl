@@ -10,6 +10,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/lidia-zhukova-vn/go-musthave-shortener-tpl.git/internal/config"
+	"github.com/lidia-zhukova-vn/go-musthave-shortener-tpl.git/internal/repository"
 )
 
 const (
@@ -17,12 +18,12 @@ const (
 )
 
 type Handler struct {
-	cfg  *config.Config
-	URLs map[string]string
+	cfg     *config.Config
+	storage repository.URLRepository
 }
 
-func New(cfg *config.Config) *Handler {
-	return &Handler{cfg: cfg, URLs: make(map[string]string)}
+func New(cfg *config.Config, store repository.URLRepository) *Handler {
+	return &Handler{cfg: cfg, storage: store}
 }
 
 func (h *Handler) AddNewShortURL(w http.ResponseWriter, r *http.Request) {
@@ -42,15 +43,26 @@ func (h *Handler) AddNewShortURL(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusInternalServerError)
 		return
 	}
-	h.URLs[id] = fullURL
+
+	if err := h.storage.Save(id, fullURL); err != nil {
+		if errors.Is(err, repository.ErrIDConflict) {
+			log.Printf("hash collision: id=%q new=%q", id, fullURL)
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		// на будущее, если этот же store сможет выкидывать другие ошибки
+		// например, если станет уже базой данных
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
 	w.Header().Set("Content-Type", "text/plain")
 	w.WriteHeader(http.StatusCreated)
 	w.Write([]byte(shortURL))
 }
 
 func (h *Handler) GetFullURL(w http.ResponseWriter, r *http.Request) {
-	shortURL := chi.URLParam(r, "id")
-	fullURL, ok := h.URLs[shortURL]
+	id := chi.URLParam(r, "id")
+	fullURL, ok := h.storage.Get(id)
 	if !ok {
 		http.NotFound(w, r)
 		return
@@ -59,22 +71,20 @@ func (h *Handler) GetFullURL(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) generateNewShortURL(fullURL string) (string, string, error) {
-	wasFound := true
-	//found, ok := h.URLs[id]
-	id, err := generateHash(fullURL, 0)
-	foundURL, wasFound := h.URLs[id]
-	shortURL := h.cfg.BaseURL + "/" + id
-	for startHashSlice := 1; wasFound; startHashSlice++ {
-		if foundURL == fullURL || !wasFound {
-			return id, shortURL, nil
-		} else if err != nil {
-			log.Printf("hash collision: id=%q existing=%q new=%q", id, foundURL, fullURL)
-			return id, "", err
+	for startHashSlice := 0; ; startHashSlice++ {
+		id, err := generateHash(fullURL, startHashSlice)
+		if err != nil {
+			return "", "", err
 		}
-		id, err = generateHash(fullURL, startHashSlice)
-		foundURL, wasFound = h.URLs[id]
+		foundURL, ok := h.storage.Get(id)
+		if !ok {
+			return id, h.cfg.BaseURL + "/" + id, nil
+		}
+		if foundURL == fullURL {
+			return id, h.cfg.BaseURL + "/" + id, nil
+		}
+		// коллизия, пробуем следующий срез хэша
 	}
-	return id, shortURL, nil
 }
 
 func generateHash(fullURL string, start int) (string, error) {
