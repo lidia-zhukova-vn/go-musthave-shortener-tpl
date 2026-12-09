@@ -9,8 +9,8 @@ import (
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/lidia-zhukova-vn/go-musthave-shortener-tpl.git/internal/apperr"
 	"github.com/lidia-zhukova-vn/go-musthave-shortener-tpl.git/internal/config"
-	"github.com/lidia-zhukova-vn/go-musthave-shortener-tpl.git/internal/repository"
 )
 
 const (
@@ -52,7 +52,7 @@ func (h *Handler) AddNewShortURL(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := h.storage.Save(id, fullURL); err != nil {
-		if errors.Is(err, repository.ErrIDConflict) {
+		if errors.Is(err, apperr.ErrIDConflict) {
 			log.Printf("hash collision: id=%q new=%q", id, fullURL)
 			w.WriteHeader(http.StatusInternalServerError)
 			return
@@ -96,8 +96,9 @@ func (h *Handler) generateNewShortURL(fullURL string) (string, string, error) {
 
 func generateHash(fullURL string, start int) (string, error) {
 	hash := sha256.Sum256([]byte(fullURL))
-	if start+shortURLLength >= len(hash) {
+	encoded := base64.RawURLEncoding.EncodeToString(hash[:])
+	if start+shortURLLength >= len(encoded) {
 		return "", errors.New("out of range")
 	}
-	return base64.RawURLEncoding.EncodeToString(hash[:])[start : start+shortURLLength], nil
+	return encoded[start : start+shortURLLength], nil
 }

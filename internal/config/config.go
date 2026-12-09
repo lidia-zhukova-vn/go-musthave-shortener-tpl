@@ -18,6 +18,8 @@ type NetAddress struct {
 	Port int
 }
 
+var _ flag.Value = (*NetAddress)(nil)
+
 func (addr *NetAddress) String() string {
 	return fmt.Sprintf("%s:%d", addr.Host, addr.Port)
 }
