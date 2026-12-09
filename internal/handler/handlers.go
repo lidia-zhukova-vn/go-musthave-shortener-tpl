@@ -1,4 +1,4 @@
-package handlers
+package handler
 
 import (
 	"crypto/sha256"
@@ -9,7 +9,7 @@ import (
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
-	config "github.com/lidia-zhukova-vn/go-musthave-shortener-tpl.git/internal/config"
+	"github.com/lidia-zhukova-vn/go-musthave-shortener-tpl.git/internal/config"
 )
 
 const (

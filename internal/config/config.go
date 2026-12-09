@@ -18,14 +18,6 @@ type NetAddress struct {
 	Port int
 }
 
-var Cfg = &Config{
-	Addr: NetAddress{
-		Host: "localhost",
-		Port: 8080,
-	},
-	BaseURL: "http://localhost:8080",
-}
-
 func (addr *NetAddress) String() string {
 	return fmt.Sprintf("%s:%d", addr.Host, addr.Port)
 }
@@ -44,11 +36,18 @@ func (addr *NetAddress) Set(flagValue string) error {
 	return nil
 }
 
-func New() {
-	_ = flag.Value(&Cfg.Addr)
+func New() *Config {
+	cfg := &Config{
+		Addr: NetAddress{
+			Host: "localhost",
+			Port: 8080,
+		},
+		BaseURL: "http://localhost:8080",
+	}
 	// проверка реализации
-	flag.Var(&Cfg.Addr, "a", "Net address host:port")
-	flag.StringVar(&Cfg.BaseURL, "b", "http://localhost:8080", "Base URL of short link")
+	flag.Var(&cfg.Addr, "a", "Net address host:port")
+	flag.StringVar(&cfg.BaseURL, "b", "http://localhost:8080", "Base URL of short link")
 	flag.Parse()
-	Cfg.BaseURL = strings.TrimRight(Cfg.BaseURL, "/")
+	cfg.BaseURL = strings.TrimRight(cfg.BaseURL, "/")
+	return cfg
 }
