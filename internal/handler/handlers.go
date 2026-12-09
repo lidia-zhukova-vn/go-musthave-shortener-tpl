@@ -17,12 +17,19 @@ const (
 	shortURLLength = 8
 )
 
-type Handler struct {
-	cfg     *config.Config
-	storage repository.URLRepository
+// URLRepository - абстракция хранилища коротких ссылок
+// в итоге пакет хэндлеров будет зависеть от него, а не от мапы
+type URLRepository interface {
+	Save(id, fullURL string) error
+	Get(id string) (string, bool)
 }
 
-func New(cfg *config.Config, store repository.URLRepository) *Handler {
+type Handler struct {
+	cfg     *config.Config
+	storage URLRepository
+}
+
+func New(cfg *config.Config, store URLRepository) *Handler {
 	return &Handler{cfg: cfg, storage: store}
 }
 

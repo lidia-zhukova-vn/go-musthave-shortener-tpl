@@ -8,13 +8,6 @@ import (
 // реализация хранилища id в памяти
 // использует мьютекс для решения проблемы гонки
 
-// URLRepository - абстракция хранилища коротких ссылок
-// в итоге пакет хэндлеров будет зависеть от него, а не от мапы
-type URLRepository interface {
-	Save(id, fullURL string) error
-	Get(id string) (string, bool)
-}
-
 var ErrIDConflict = errors.New("id is already used for another URL")
 
 type InMemoryURLRepository struct {
