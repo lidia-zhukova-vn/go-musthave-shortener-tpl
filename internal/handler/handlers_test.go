@@ -19,8 +19,14 @@ var testURLS = []string{
 }
 
 var testHashes = []string{
-	generateHash(testURLS[0]),
-	generateHash(testURLS[1]),
+	generateHashForTests(testURLS[0]),
+	generateHashForTests(testURLS[1]),
+}
+
+func generateHashForTests(fullURL string) string {
+
+	id, _ := generateHash(fullURL, 0)
+	return id
 }
 
 func TestAddNewShortURL(t *testing.T) {

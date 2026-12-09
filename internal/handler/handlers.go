@@ -3,6 +3,7 @@ package handlers
 import (
 	"crypto/sha256"
 	"encoding/base64"
+	"errors"
 	"io"
 	"log"
 	"net/http"
@@ -36,14 +37,12 @@ func (h *Handler) AddNewShortURL(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
-	id, shortURL := h.generateNewShortURL(fullURL)
-	if found, ok := h.URLs[id]; !ok {
-		h.URLs[id] = fullURL
-	} else if found != fullURL {
-		log.Printf("hash collision: id=%q existing=%q new=%q", id, found, fullURL)
+	id, shortURL, err := h.generateNewShortURL(fullURL)
+	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
 		return
 	}
+	h.URLs[id] = fullURL
 	w.Header().Set("Content-Type", "text/plain")
 	w.WriteHeader(http.StatusCreated)
 	w.Write([]byte(shortURL))
@@ -59,13 +58,29 @@ func (h *Handler) GetFullURL(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, fullURL, http.StatusTemporaryRedirect)
 }
 
-func (h *Handler) generateNewShortURL(fullURL string) (string, string) {
-	id := generateHash(fullURL)
+func (h *Handler) generateNewShortURL(fullURL string) (string, string, error) {
+	wasFound := true
+	//found, ok := h.URLs[id]
+	id, err := generateHash(fullURL, 0)
+	foundURL, wasFound := h.URLs[id]
 	shortURL := h.cfg.BaseURL + "/" + id
-	return id, shortURL
+	for startHashSlice := 1; wasFound; startHashSlice++ {
+		if foundURL == fullURL || !wasFound {
+			return id, shortURL, nil
+		} else if err != nil {
+			log.Printf("hash collision: id=%q existing=%q new=%q", id, foundURL, fullURL)
+			return id, "", err
+		}
+		id, err = generateHash(fullURL, startHashSlice)
+		foundURL, wasFound = h.URLs[id]
+	}
+	return id, shortURL, nil
 }
 
-func generateHash(fullURL string) string {
+func generateHash(fullURL string, start int) (string, error) {
 	hash := sha256.Sum256([]byte(fullURL))
-	return base64.RawURLEncoding.EncodeToString(hash[:])[:shortURLLength]
+	if start+shortURLLength >= len(hash) {
+		return "", errors.New("out of range")
+	}
+	return base64.RawURLEncoding.EncodeToString(hash[:])[start : start+shortURLLength], nil
 }
