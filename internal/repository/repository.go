@@ -9,7 +9,7 @@ import (
 // использует мьютекс для решения проблемы гонки
 
 type InMemoryURLRepository struct {
-	mtx  sync.RWMutex
+	mtx  sync.Mutex
 	urls map[string]string
 }
 
@@ -31,8 +31,8 @@ func (r *InMemoryURLRepository) Save(id, fullURL string) error {
 }
 
 func (r *InMemoryURLRepository) Get(id string) (string, bool) {
-	r.mtx.RLock()
-	defer r.mtx.RUnlock()
+	r.mtx.Lock()
+	defer r.mtx.Unlock()
 	v, ok := r.urls[id]
 	return v, ok
 }

@@ -1,47 +1,52 @@
 package handler
 
 import (
-	"io"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"testing"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/lidia-zhukova-vn/go-musthave-shortener-tpl.git/internal/config"
 	"github.com/lidia-zhukova-vn/go-musthave-shortener-tpl.git/internal/repository"
+	"github.com/lidia-zhukova-vn/go-musthave-shortener-tpl.git/internal/service/shortening"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-var testURLS = []string{
-	"https://practicum.yandex.ru/",
-	"https://github.com/",
-}
+var (
+	testURLS = []string{
+		"https://practicum.yandex.ru/",
+		"https://github.com/",
+	}
 
-var testHashes = []string{
+	//testShortPatternBase = regexp.MustCompile(`^http://localhost:8080/[A-Za-z0-9]{8}$`)
+	testShortPatternBase = "/[A-Za-z0-9]{8}$"
+)
+
+/* var testHashes = []string{
 	generateHashForTests(testURLS[0]),
 	generateHashForTests(testURLS[1]),
-}
+} */
 
-func generateHashForTests(fullURL string) string {
+/* func generateHashForTests(fullURL string) string {
 
 	id, _ := generateHash(fullURL, 0)
 	return id
-}
+} */
 
 func TestAddNewShortURL(t *testing.T) {
 	type expected struct {
 		code        int
 		contentType string
-		expectedID  string
+		expectBody  bool
 	}
 	tests := []struct {
 		name     string
 		URL      string
 		expected expected
 		cfg      config.Config
-		URLs     map[string]string
 	}{
 		{
 			name: "test 201.1",
@@ -49,7 +54,7 @@ func TestAddNewShortURL(t *testing.T) {
 			expected: expected{
 				code:        201,
 				contentType: "text/plain",
-				expectedID:  testHashes[0],
+				expectBody:  true,
 			},
 			cfg: config.Config{
 				Addr: config.NetAddress{
@@ -58,7 +63,6 @@ func TestAddNewShortURL(t *testing.T) {
 				},
 				BaseURL: "http://localhost:8080",
 			},
-			URLs: make(map[string]string),
 		},
 		{
 			name: "test 201.2",
@@ -66,7 +70,7 @@ func TestAddNewShortURL(t *testing.T) {
 			expected: expected{
 				code:        201,
 				contentType: "text/plain",
-				expectedID:  testHashes[0],
+				expectBody:  true,
 			},
 			cfg: config.Config{
 				Addr: config.NetAddress{
@@ -75,9 +79,6 @@ func TestAddNewShortURL(t *testing.T) {
 				},
 				BaseURL: "http://localhost:8888",
 			},
-			URLs: map[string]string{
-				testHashes[0]: testURLS[0],
-			},
 		},
 		{
 			name: "test 400",
@@ -85,7 +86,7 @@ func TestAddNewShortURL(t *testing.T) {
 			expected: expected{
 				code:        400,
 				contentType: "",
-				expectedID:  "",
+				expectBody:  false,
 			},
 			cfg: config.Config{
 				Addr: config.NetAddress{
@@ -100,26 +101,23 @@ func TestAddNewShortURL(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
 			storage := repository.NewInMemoryURLRepository()
-			for id, u := range test.URLs {
-				require.NoError(t, storage.Save(id, u))
-			}
-			h := New(&test.cfg, storage)
+			shortener := shortening.NewShorteningService(storage, test.cfg.BaseURL)
+			h := New(shortener)
+
 			request := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(test.URL))
 			w := httptest.NewRecorder()
 			h.AddNewShortURL(w, request)
 
 			res := w.Result()
-			// проверяем код ответа
+			defer res.Body.Close()
 			assert.Equal(t, test.expected.code, res.StatusCode)
-			assert.Equal(t, test.expected.contentType, res.Header.Get("Content-Type"))
+			if test.expected.expectBody {
+				assert.Equal(t, "text/plain", res.Header.Get("Content-Type"))
+				body := strings.TrimSpace(w.Body.String())
 
-			// получаем и проверяем тело запроса
-			resBody, err := io.ReadAll(res.Body)
-			require.NoError(t, err)
-			err = res.Body.Close()
-			require.NoError(t, err)
-			if res.StatusCode == 201 {
-				assert.Equal(t, test.cfg.BaseURL+"/"+test.expected.expectedID, string(resBody))
+				pattern := regexp.MustCompile(`^` + regexp.QuoteMeta(test.cfg.BaseURL) + testShortPatternBase)
+				t.Logf("pattern=%q body=%q", pattern.String(), body)
+				assert.True(t, pattern.MatchString(body), "body=%q pattern=%q", body, pattern.String())
 			}
 		})
 	}
@@ -143,7 +141,7 @@ func TestGetFullURL(t *testing.T) {
 				code:        307,
 				expectedURL: testURLS[0],
 			},
-			requestString: "/" + testHashes[0],
+			requestString: "/abc12345",
 			cfg: config.Config{
 				Addr: config.NetAddress{
 					Host: "localhost",
@@ -152,7 +150,7 @@ func TestGetFullURL(t *testing.T) {
 				BaseURL: "http://localhost:8080",
 			},
 			URLs: map[string]string{
-				testHashes[0]: testURLS[0],
+				"abc12345": testURLS[0],
 			},
 		},
 		{
@@ -161,7 +159,7 @@ func TestGetFullURL(t *testing.T) {
 				code:        404,
 				expectedURL: "",
 			},
-			requestString: "/" + testHashes[1],
+			requestString: "/missing1",
 			cfg: config.Config{
 				Addr: config.NetAddress{
 					Host: "localhost",
@@ -170,7 +168,7 @@ func TestGetFullURL(t *testing.T) {
 				BaseURL: "http://localhost:8080",
 			},
 			URLs: map[string]string{
-				testHashes[0]: testURLS[0],
+				"abc12345": testURLS[0],
 			},
 		},
 	}
@@ -182,7 +180,8 @@ func TestGetFullURL(t *testing.T) {
 			for id, u := range test.URLs {
 				require.NoError(t, storage.Save(id, u))
 			}
-			h := New(&test.cfg, storage)
+			shortener := shortening.NewShorteningService(storage, test.cfg.BaseURL)
+			h := New(shortener)
 			r := chi.NewRouter()
 			r.Get("/{id}", h.GetFullURL)
 			request := httptest.NewRequest(http.MethodGet, test.requestString, nil)
