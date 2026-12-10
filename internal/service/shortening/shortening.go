@@ -29,8 +29,9 @@ func NewShorteningService(storage URLRepository, baseURL string) *ShortenerServi
 	return &ShortenerService{storage: storage, baseURL: baseURL}
 }
 
-// Shorten сохраняет fullURL и возвращает короткую ссылку.
-// При конфликте id (гонка) повторяет попытку с новым случайным id.
+// Shorten сохраняет fullURL и возвращает короткую ссылку
+// при конфликте id повторяет попытку с новым случайным id
+// делает это ограниченное количество раз
 func (s *ShortenerService) Shorten(fullURL string) (string, error) {
 	for attempt := 0; attempt < maxSaveAttempts; attempt++ {
 		id, err := generateID()

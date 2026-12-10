@@ -13,11 +13,6 @@ type Shortener interface {
 	Resolve(id string) (string, bool)
 }
 
-/* type Handler struct {
-	cfg     *config.Config
-	storage URLRepository
-} */
-
 type Handler struct {
 	shortener Shortener
 }
