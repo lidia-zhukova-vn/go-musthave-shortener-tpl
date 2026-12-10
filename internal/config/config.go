@@ -46,7 +46,7 @@ func New() *Config {
 		},
 		BaseURL: "http://localhost:8080",
 	}
-	// проверка реализации
+
 	flag.Var(&cfg.Addr, "a", "Net address host:port")
 	flag.StringVar(&cfg.BaseURL, "b", "http://localhost:8080", "Base URL of short link")
 	flag.Parse()

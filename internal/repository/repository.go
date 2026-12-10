@@ -1,9 +1,8 @@
 package repository
 
 import (
+	"errors"
 	"sync"
-
-	"github.com/lidia-zhukova-vn/go-musthave-shortener-tpl.git/internal/apperr"
 )
 
 // реализация хранилища id в памяти
@@ -14,6 +13,8 @@ type InMemoryURLRepository struct {
 	urls map[string]string
 }
 
+var ErrIDConflict = errors.New("id is already used for another URL")
+
 func NewInMemoryURLRepository() *InMemoryURLRepository {
 	return &InMemoryURLRepository{urls: make(map[string]string)}
 }
@@ -23,7 +24,7 @@ func (r *InMemoryURLRepository) Save(id, fullURL string) error {
 	defer r.mtx.Unlock()
 
 	if found, ok := r.urls[id]; ok && found != fullURL {
-		return apperr.ErrIDConflict
+		return ErrIDConflict
 	}
 	r.urls[id] = fullURL
 	return nil
