@@ -21,26 +21,13 @@ var (
 		"https://github.com/",
 	}
 
-	//testShortPatternBase = regexp.MustCompile(`^http://localhost:8080/[A-Za-z0-9]{8}$`)
 	testShortPatternBase = "/[A-Za-z0-9]{8}$"
 )
 
-/* var testHashes = []string{
-	generateHashForTests(testURLS[0]),
-	generateHashForTests(testURLS[1]),
-} */
-
-/* func generateHashForTests(fullURL string) string {
-
-	id, _ := generateHash(fullURL, 0)
-	return id
-} */
-
 func TestAddNewShortURL(t *testing.T) {
 	type expected struct {
-		code        int
-		contentType string
-		expectBody  bool
+		code       int
+		expectBody bool
 	}
 	tests := []struct {
 		name     string
@@ -52,9 +39,8 @@ func TestAddNewShortURL(t *testing.T) {
 			name: "test 201.1",
 			URL:  testURLS[0],
 			expected: expected{
-				code:        201,
-				contentType: "text/plain",
-				expectBody:  true,
+				code:       201,
+				expectBody: true,
 			},
 			cfg: config.Config{
 				Addr: config.NetAddress{
@@ -68,9 +54,8 @@ func TestAddNewShortURL(t *testing.T) {
 			name: "test 201.2",
 			URL:  testURLS[0],
 			expected: expected{
-				code:        201,
-				contentType: "text/plain",
-				expectBody:  true,
+				code:       201,
+				expectBody: true,
 			},
 			cfg: config.Config{
 				Addr: config.NetAddress{
@@ -84,9 +69,8 @@ func TestAddNewShortURL(t *testing.T) {
 			name: "test 400",
 			URL:  "",
 			expected: expected{
-				code:        400,
-				contentType: "",
-				expectBody:  false,
+				code:       400,
+				expectBody: false,
 			},
 			cfg: config.Config{
 				Addr: config.NetAddress{
