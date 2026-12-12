@@ -4,6 +4,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"os"
 	"strconv"
 	"strings"
 )
@@ -38,6 +39,24 @@ func (addr *NetAddress) Set(flagValue string) error {
 	return nil
 }
 
+func (addr *NetAddress) getAddressFromVariables() bool {
+	address := os.Getenv("SERVER_ADRESS")
+	if address != "" {
+		addr.Set(address)
+		return true
+	}
+	return false
+}
+
+func getBaseURLFromVariables(baseURL *string) bool {
+	url := os.Getenv("BASE_URL")
+	if url != "" {
+		baseURL = &url
+		return true
+	}
+	return false
+}
+
 func New() *Config {
 	cfg := &Config{
 		Addr: NetAddress{
@@ -46,9 +65,12 @@ func New() *Config {
 		},
 		BaseURL: "http://localhost:8080",
 	}
-
-	flag.Var(&cfg.Addr, "a", "Net address host:port")
-	flag.StringVar(&cfg.BaseURL, "b", "http://localhost:8080", "Base URL of short link")
+	if found := cfg.Addr.getAddressFromVariables(); !found {
+		flag.Var(&cfg.Addr, "a", "Net address host:port")
+	}
+	if found := getBaseURLFromVariables(&cfg.BaseURL); !found {
+		flag.StringVar(&cfg.BaseURL, "b", "http://localhost:8080", "Base URL of short link")
+	}
 	flag.Parse()
 	cfg.BaseURL = strings.TrimRight(cfg.BaseURL, "/")
 	return cfg
