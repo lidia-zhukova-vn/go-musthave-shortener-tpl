@@ -4,6 +4,8 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"log"
+	"os"
 	"strconv"
 	"strings"
 )
@@ -46,10 +48,19 @@ func New() *Config {
 		},
 		BaseURL: "http://localhost:8080",
 	}
-
 	flag.Var(&cfg.Addr, "a", "Net address host:port")
 	flag.StringVar(&cfg.BaseURL, "b", "http://localhost:8080", "Base URL of short link")
 	flag.Parse()
+
+	if addr := os.Getenv("SERVER_ADDRESS"); addr != "" {
+		if err := cfg.Addr.Set(addr); err != nil {
+			log.Fatalf("invalid SERVER_ADDRESS: %v", err)
+		}
+	}
+	if base := os.Getenv("BASE_URL"); base != "" {
+		cfg.BaseURL = base
+	}
+
 	cfg.BaseURL = strings.TrimRight(cfg.BaseURL, "/")
 	return cfg
 }
