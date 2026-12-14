@@ -22,7 +22,6 @@ type NetAddress struct {
 
 var (
 	_ flag.Value = (*NetAddress)(nil)
-	// flagLogLevel string
 )
 
 func (addr *NetAddress) String() string {
@@ -53,7 +52,6 @@ func New() *Config {
 	}
 	flag.Var(&cfg.Addr, "a", "Net address host:port")
 	flag.StringVar(&cfg.BaseURL, "b", "http://localhost:8080", "Base URL of short link")
-	/* flag.StringVar(&flagLogLevel, "l", "info", "log level") */
 	flag.Parse()
 
 	if addr := os.Getenv("SERVER_ADDRESS"); addr != "" {
@@ -64,9 +62,6 @@ func New() *Config {
 	if base := os.Getenv("BASE_URL"); base != "" {
 		cfg.BaseURL = base
 	}
-	/* 	if envLogLevel := os.Getenv("LOG_LEVEL"); envLogLevel != "" {
-		flagLogLevel = envLogLevel
-	} */
 
 	cfg.BaseURL = strings.TrimRight(cfg.BaseURL, "/")
 

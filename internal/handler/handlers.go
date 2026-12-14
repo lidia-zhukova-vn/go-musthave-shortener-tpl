@@ -2,10 +2,10 @@ package handler
 
 import (
 	"io"
-	"log"
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
+	"go.uber.org/zap"
 )
 
 type Shortener interface {
@@ -15,6 +15,7 @@ type Shortener interface {
 
 type Handler struct {
 	shortener Shortener
+	logger    *zap.SugaredLogger
 }
 
 func New(shortener Shortener) *Handler {
@@ -35,7 +36,7 @@ func (h *Handler) AddNewShortURL(w http.ResponseWriter, r *http.Request) {
 	}
 	shortURL, err := h.shortener.Shorten(fullURL)
 	if err != nil {
-		log.Printf("shorten error: %v", err)
+		h.logger.Errorf("shorten error: %v", err)
 		w.WriteHeader(http.StatusInternalServerError)
 		return
 	}

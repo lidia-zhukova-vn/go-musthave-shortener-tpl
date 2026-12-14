@@ -2,6 +2,7 @@ package main
 
 import (
 	"net/http"
+	"os"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/lidia-zhukova-vn/go-musthave-shortener-tpl.git/internal/config"
@@ -35,5 +36,7 @@ func main() {
 	err = http.ListenAndServe(cfg.Addr.String(), r)
 	if err != nil {
 		log.Fatal("server failed", zap.Error(err))
+		_ = log.Sync()
+		os.Exit(1)
 	}
 }
