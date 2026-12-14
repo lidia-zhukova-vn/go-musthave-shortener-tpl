@@ -21,8 +21,9 @@ type (
 	}
 
 	Logger struct {
-		log   *zap.Logger
-		sugar *zap.SugaredLogger
+		log *zap.Logger
+		// sugar на будущее
+		// sugar *zap.SugaredLogger
 	}
 )
 
@@ -41,8 +42,8 @@ func (r *loggingResponseWriter) WriteHeader(statusCode int) {
 
 func New(log *zap.Logger) *Logger {
 	return &Logger{
-		log:   log,
-		sugar: log.Sugar(),
+		log: log,
+		// sugar: log.Sugar(),
 	}
 }
 
@@ -64,13 +65,21 @@ func (l *Logger) WithLogging(h http.Handler) http.Handler {
 
 		duration := time.Since(start)
 
-		l.sugar.Infoln(
+		l.log.Info("request",
+			zap.String("uri", r.RequestURI),
+			zap.String("method", r.Method),
+			zap.Int("status", responseData.status),
+			zap.Duration("duration", duration),
+			zap.Int("size", responseData.size),
+		)
+
+		/* 		l.sugar.Infoln(
 			"uri", r.RequestURI,
 			"method", r.Method,
 			"status", responseData.status, // получаем перехваченный код статуса ответа
 			"duration", duration,
 			"size", responseData.size, // получаем перехваченный размер ответа
-		)
+		) */
 	}
 	return http.HandlerFunc(logFn)
 }
