@@ -1,10 +1,12 @@
 package handler
 
 import (
+	"encoding/json"
 	"io"
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/lidia-zhukova-vn/go-musthave-shortener-tpl.git/internal/model"
 	"go.uber.org/zap"
 )
 
@@ -44,6 +46,32 @@ func (h *Handler) AddNewShortURL(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/plain")
 	w.WriteHeader(http.StatusCreated)
 	w.Write([]byte(shortURL))
+}
+
+func (h *Handler) AddNewShortURLJSON(w http.ResponseWriter, r *http.Request) {
+	defer r.Body.Close()
+	var body model.InputJSON
+	err := json.NewDecoder(r.Body).Decode(&body)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	var response model.OutputJSON
+	response.ShortURL, err = h.shortener.Shorten(body.FullURL)
+	if err != nil {
+		h.logger.Errorf("shorten error: %v", err)
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	responseJSON, err := json.Marshal(response)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusCreated)
+	w.Write(responseJSON)
 }
 
 func (h *Handler) GetFullURL(w http.ResponseWriter, r *http.Request) {

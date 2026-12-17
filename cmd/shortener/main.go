@@ -30,6 +30,7 @@ func main() {
 	r := chi.NewRouter()
 	r.Use(mw.WithLogging)
 
+	r.Post("/api/shorten", h.AddNewShortURLJSON)
 	r.Post("/", h.AddNewShortURL)
 	r.Get("/{id}", h.GetFullURL)
 
