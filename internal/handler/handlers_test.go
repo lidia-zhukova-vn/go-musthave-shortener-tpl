@@ -44,7 +44,7 @@ func (f fakeShortener) Resolve(id string) (string, bool) {
 }
 
 func makeJSONFullURL(url string) string {
-	return fmt.Sprintf(`{"fullURL":"%s"}`, url)
+	return fmt.Sprintf(`{"url":"%s"}`, url)
 }
 
 func TestAddNewShortURL(t *testing.T) {
@@ -250,7 +250,7 @@ func TestAddNewShortURLJSON(t *testing.T) {
 			if test.expected.expectBody {
 				assert.Equal(t, "application/json", res.Header.Get("Content-Type"))
 				body := strings.TrimSpace(w.Body.String())
-				pattern := regexp.MustCompile(`^{"shortURL":"` + regexp.QuoteMeta(test.cfg.BaseURL) + testShortPatternBase + `"}$`)
+				pattern := regexp.MustCompile(`^{"result":"` + regexp.QuoteMeta(test.cfg.BaseURL) + testShortPatternBase + `"}$`)
 				t.Logf("pattern=%q body=%q", pattern.String(), body)
 				assert.True(t, pattern.MatchString(body), "body=%q pattern=%q", body, pattern.String())
 			}
