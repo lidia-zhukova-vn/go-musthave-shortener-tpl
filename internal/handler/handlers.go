@@ -17,11 +17,11 @@ type Shortener interface {
 
 type Handler struct {
 	shortener Shortener
-	logger    *zap.SugaredLogger
+	logger    *zap.Logger
 }
 
-func New(shortener Shortener) *Handler {
-	return &Handler{shortener: shortener}
+func New(shortener Shortener, logger *zap.Logger) *Handler {
+	return &Handler{shortener: shortener, logger: logger}
 }
 
 func (h *Handler) AddNewShortURL(w http.ResponseWriter, r *http.Request) {
@@ -38,7 +38,7 @@ func (h *Handler) AddNewShortURL(w http.ResponseWriter, r *http.Request) {
 	}
 	shortURL, err := h.shortener.Shorten(fullURL)
 	if err != nil {
-		h.logger.Errorf("shorten error: %v", err)
+		h.logger.Error("shorten error", zap.Error(err))
 		w.WriteHeader(http.StatusInternalServerError)
 		return
 	}
@@ -53,19 +53,24 @@ func (h *Handler) AddNewShortURLJSON(w http.ResponseWriter, r *http.Request) {
 	var body model.InputJSON
 	err := json.NewDecoder(r.Body).Decode(&body)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		w.WriteHeader(http.StatusBadRequest)
+		return
+	}
+	if body.FullURL == "" {
+		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
 	var response model.OutputJSON
 	response.ShortURL, err = h.shortener.Shorten(body.FullURL)
 	if err != nil {
-		h.logger.Errorf("shorten error: %v", err)
+		h.logger.Error("shorten error", zap.Error(err))
 		w.WriteHeader(http.StatusInternalServerError)
 		return
 	}
 	responseJSON, err := json.Marshal(response)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		h.logger.Error("marshal error", zap.Error(err))
+		w.WriteHeader(http.StatusInternalServerError)
 		return
 	}
 

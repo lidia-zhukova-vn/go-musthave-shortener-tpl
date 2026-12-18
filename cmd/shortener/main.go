@@ -18,7 +18,6 @@ func main() {
 	cfg := config.New()
 	store := repository.NewInMemoryURLRepository()
 	shortener := shortening.NewShorteningService(store, cfg.BaseURL)
-	h := handler.New(shortener)
 
 	log, err := logger.New()
 	if err != nil {
@@ -27,6 +26,7 @@ func main() {
 	defer log.Sync()
 
 	mw := middleware.New(log)
+	h := handler.New(shortener, log)
 	r := chi.NewRouter()
 	r.Use(mw.WithLogging)
 

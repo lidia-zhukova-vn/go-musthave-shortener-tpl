@@ -22,8 +22,6 @@ type (
 
 	Logger struct {
 		log *zap.Logger
-		// sugar на будущее
-		// sugar *zap.SugaredLogger
 	}
 )
 
@@ -43,7 +41,6 @@ func (r *loggingResponseWriter) WriteHeader(statusCode int) {
 func New(log *zap.Logger) *Logger {
 	return &Logger{
 		log: log,
-		// sugar: log.Sugar(),
 	}
 }
 
